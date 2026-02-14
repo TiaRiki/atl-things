@@ -100,6 +100,9 @@ function App() {
   var [authed, setAuthed] = useState(function() { try { return sessionStorage.getItem("things-auth") === "1"; } catch(e) { return false; } });
   var [pinInput, setPinInput] = useState("");
   var [pinError, setPinError] = useState(false);
+  var [apiKey, setApiKey] = useState(function() { try { return localStorage.getItem("things-api-key") || ""; } catch(e) { return ""; } });
+  var [showSettings, setShowSettings] = useState(false);
+  function saveApiKey(key) { setApiKey(key); try { localStorage.setItem("things-api-key", key); } catch(e) {} }
 
   var [tab, setTab] = useState("upcoming");
   var [items, setItems] = useState([]);
@@ -163,7 +166,7 @@ function App() {
       contentBlocks.push({ type: "text", text: 'These are ' + images.length + ' screenshot(s) from social media or photos of a flyer/poster about a restaurant, event, activity, or date idea in the Atlanta, GA area. If multiple images, they may be slides from the same carousel post — analyze ALL together as ONE item. Respond ONLY with a JSON object, no markdown backticks:\n{\n  "name": "Name of the place, event, or activity",\n  "category": "restaurant" or "solo" (solo date ideas like spa, museum, pottery, etc) or "networking" (business/professional events) or "event" (concerts, festivals, markets, etc),\n  "date": "YYYY-MM-DD if a specific date is mentioned, otherwise empty string",\n  "time": "Time if mentioned, otherwise empty string",\n  "location": "Address or venue name if visible",\n  "neighborhood": "Atlanta neighborhood if identifiable",\n  "note": "Brief 1-2 sentence description synthesized from ALL images — what it is and why it looks interesting",\n  "cost": "Price/cost if mentioned, otherwise empty string",\n  "source": "Platform it appears to be from (Instagram, TikTok, flyer, etc)"\n}\nIf you cannot identify anything useful: {"error": "Could not read these screenshots"}' });
       return fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-api-key": apiKey, "anthropic-dangerous-direct-browser-access": "true" },
         body: JSON.stringify({
           model: "claude-sonnet-4-20250514",
           max_tokens: 1000,
@@ -447,6 +450,33 @@ function App() {
     <div className="ta">
       <style>{css}</style>
       <div className="ta-w">
+        {/* Settings gear */}
+        <div style={{ position: "fixed", top: 12, right: 14, zIndex: 999 }}>
+          <button onClick={function() { setShowSettings(!showSettings); }} style={{ width: 32, height: 32, borderRadius: 8, border: "1px solid rgba(0,0,0,0.08)", background: "white", cursor: "pointer", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}>⚙️</button>
+        </div>
+        {showSettings && (
+          <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.3)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
+            onClick={function() { setShowSettings(false); }}>
+            <div style={{ background: "white", borderRadius: 14, padding: "24px 20px", maxWidth: 380, width: "100%", boxShadow: "0 8px 30px rgba(0,0,0,0.12)" }}
+              onClick={function(e) { e.stopPropagation(); }}>
+              <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>🔑 API Key</div>
+              <div style={{ fontSize: 12, color: "#888", marginBottom: 12, lineHeight: 1.4 }}>Enter your Anthropic API key to enable screenshot AI. Get one at console.anthropic.com</div>
+              <input type="password" value={apiKey} placeholder="sk-ant-..." 
+                onChange={function(e) { saveApiKey(e.target.value); }}
+                style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid rgba(0,0,0,0.1)", fontSize: 13, fontFamily: "monospace", marginBottom: 12, outline: "none" }} />
+              <div style={{ display: "flex", gap: 8 }}>
+                <button onClick={function() { setShowSettings(false); }}
+                  style={{ flex: 1, padding: "9px 16px", borderRadius: 8, border: "none", background: "#c4785a", color: "white", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+                  {apiKey ? "✅ Saved" : "Close"}
+                </button>
+                {apiKey && <button onClick={function() { saveApiKey(""); }}
+                  style={{ padding: "9px 12px", borderRadius: 8, border: "1px solid rgba(200,80,80,0.2)", background: "rgba(200,80,80,0.04)", color: "#c06060", fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}>
+                  Clear
+                </button>}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ===== HEADER ===== */}
         <div className="ta-hdr">
